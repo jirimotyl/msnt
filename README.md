@@ -16,6 +16,8 @@ Nahrazuje verzi běžící přes PsychoPy/Pavlovia — běží lokálně, nepot�
   - detekci nástupu řeči ze zvukové energie → **latence pojmenování**
     (nástup řeči − zobrazení obrázku).
 - Vše ukládá lokálně do CSV/WAV — žádná síť ani cloud.
+- Dvojjazyčné instrukce a rozhraní (čeština, angličtina); jazyk odpovědí
+  lze zvlášť nastavit pro přepis řeči.
 
 ## Instalace
 
@@ -42,6 +44,14 @@ Užitečné přepínače:
 --model STREDNÍ   velikost whisper modelu (tiny, base, small, medium, large-v3)
 --stt voxtral     přepis přes Voxtral API místo lokálního Whisperu
 --voxtral-model   název modelu Voxtral (výchozí voxtral-mini-latest)
+--language cs|en  jazyk instrukcí a rozhraní (výchozí cs, en = anglicky)
+--stt-language    jazyk odpovědí pro přepis (výchozí = --language)
+```
+
+Příklad s anglickými instrukcemi a anglickými odpověďmi:
+
+```bash
+python run_experiment.py --language en --stt-language en
 ```
 
 ### Voxtral (cloud přepis)
@@ -57,8 +67,9 @@ python run_experiment.py --stt voxtral
 ```
 
 Detekce nástupu řeči a výpočet latencí běží i při Voxtralu lokálně; na cloud
-se odesílají pouze zvukové segmenty k přepisu. Použití API je zpoplatněné
-podle tarifu Mistral.
+se odesílají pouze zvukové segmenty k přepisu. Jazyk odpovědí (`--stt-language`)
+se Voxtralu předává jako parametr API; pokud není nastaven, jazyk detekuje
+sám. Použití API je zpoplatněné podle tarifu Mistral.
 
 První spuštění s analýzou stáhne zvolený whisper model (offline poté běží
 napořád). Pro česká jednotlivá slova doporučuji `small` nebo `medium`.

@@ -78,6 +78,7 @@ def transcribe_voxtral(
     sample_rate,
     api_key=None,
     model="voxtral-mini-latest",
+    language=None,
     base_url=VOXTRAL_BASE_URL,
     timeout=120,
 ):
@@ -94,6 +95,15 @@ def transcribe_voxtral(
             f"--{boundary}\r\nContent-Disposition: form-data; name=\"model\"\r\n\r\n"
             f"{model}\r\n"
         ).encode(),
+    ]
+    if language:
+        parts.append(
+            (
+                f"--{boundary}\r\nContent-Disposition: form-data; name=\"language\"\r\n\r\n"
+                f"{language}\r\n"
+            ).encode()
+        )
+    parts += [
         (
             f"--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; "
             f"filename=\"segment.wav\"\r\nContent-Type: audio/wav\r\n\r\n"
@@ -124,7 +134,7 @@ def analyze_session(
     recording_start,
     trials,
     model=None,
-    language="cs",
+    language=None,
     stt_backend="whisper",
     voxtral_model="voxtral-mini-latest",
 ):
@@ -140,7 +150,9 @@ def analyze_session(
         segment = audio[int(seg_start * sample_rate) : int(seg_end * sample_rate)]
         onset = detect_speech_onset(segment, sample_rate)
         if stt_backend == "voxtral":
-            transcript = transcribe_voxtral(segment, sample_rate, model=voxtral_model)
+            transcript = transcribe_voxtral(
+                segment, sample_rate, model=voxtral_model, language=language
+            )
         elif model is not None:
             transcript = transcribe(model, segment, sample_rate, language)
         else:

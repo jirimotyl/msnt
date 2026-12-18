@@ -45,7 +45,7 @@ class Presentation:
                 self.screen.blit(surface, rect)
                 y += line_height
 
-    def show_text(self, text, hint="Mezerník = pokračovat, Esc = ukončit"):
+    def show_text(self, text, hint=""):
         self.screen.fill(config.BACKGROUND_COLOR)
         self._draw_wrapped(text, self.font_big, self.size[1] // 2 - 60, self.size[0] - 200)
         self._draw_wrapped(hint, self.font_small, self.size[1] - 120, self.size[0] - 200)

@@ -41,7 +41,11 @@ def run_experiment(
     trial_timeout=config.TRIAL_TIMEOUT_S,
     stt="whisper",
     voxtral_model="voxtral-mini-latest",
+    language="cs",
+    stt_language=None,
 ):
+    texts = config.get_texts(language)
+    stt_language = stt_language or language
     stimuli = load_stimuli(stimuli_csv)
     practice = load_stimuli(practice_csv)
     if not stimuli:
@@ -59,20 +63,20 @@ def run_experiment(
     aborted = False
 
     try:
-        result = pres.show_text(config.INSTRUCTIONS_TEXT)
+        result = pres.show_text(texts["instructions"], hint=texts["hint"])
         if result in ("escape", "quit"):
             aborted = True
         if not aborted:
             result = pres.show_text(
-                config.CONSENT_TEXT,
-                hint="Mezerník = souhlasím, Esc = nesouhlasím a ukončit",
+                texts["consent"],
+                hint=texts["consent_hint"],
             )
             logger.update_session(consent=result == "space")
             if result != "space":
                 aborted = True
         if not aborted and practice:
-            if pres.show_text(config.PRACTICE_INTRO_TEXT) == "space":
-                if pres.show_text(config.PRACTICE_INSTRUCTION_TEXT) == "space":
+            if pres.show_text(texts["practice_intro"], hint=texts["hint"]) == "space":
+                if pres.show_text(texts["practice_instruction"], hint=texts["hint"]) == "space":
                     for item in practice:
                         onset, rt, timed_out, status = pres.run_trial(
                             item["path"], caption=item["correct_answer"],
@@ -142,11 +146,17 @@ def run_experiment(
                     trials_log,
                     stt_backend="voxtral",
                     voxtral_model=voxtral_model,
+                    language=stt_language,
                 )
             else:
                 model = analysis.load_model(model_size)
                 rows = analysis.analyze_session(
-                    audio, config.SAMPLE_RATE, recording_start, trials_log, model=model
+                    audio,
+                    config.SAMPLE_RATE,
+                    recording_start,
+                    trials_log,
+                    model=model,
+                    language=stt_language,
                 )
             path = logger.save_analysis(rows)
             print(f"Analýza uložena: {path}")

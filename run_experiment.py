@@ -9,7 +9,8 @@ from msnt import config
 from msnt.experiment import run_experiment
 
 
-def ask_participant_info():
+def ask_participant_info(language="cs"):
+    cancel_text = config.get_texts(language)["cancel"]
     try:
         import tkinter as tk
     except ImportError:
@@ -49,7 +50,7 @@ def ask_participant_info():
     tk.Button(dialog, text="OK", command=on_ok, width=12).grid(
         row=len(fields), column=0, padx=8, pady=10
     )
-    tk.Button(dialog, text="Zrušit", command=on_cancel, width=12).grid(
+    tk.Button(dialog, text=cancel_text, command=on_cancel, width=12).grid(
         row=len(fields), column=1, padx=8, pady=10, sticky="w"
     )
     dialog.protocol("WM_DELETE_WINDOW", on_cancel)
@@ -80,9 +81,20 @@ def main():
     parser.add_argument("--windowed", action="store_true", help="Okénkový režim místo fullscreenu")
     parser.add_argument("--test-duration", type=float, default=config.TEST_DURATION_S)
     parser.add_argument("--trial-timeout", type=float, default=config.TRIAL_TIMEOUT_S)
+    parser.add_argument(
+        "--language",
+        choices=["cs", "en"],
+        default="cs",
+        help="Jazyk instrukcí a rozhraní experimentu",
+    )
+    parser.add_argument(
+        "--stt-language",
+        default=None,
+        help="Jazyk odpovědí pro přepis (výchozí = --language)",
+    )
     args = parser.parse_args()
 
-    participant = ask_participant_info()
+    participant = ask_participant_info(language=args.language)
     session_dir = run_experiment(
         participant,
         stimuli_csv=args.stimuli,
@@ -97,6 +109,8 @@ def main():
         trial_timeout=args.trial_timeout,
         stt=args.stt,
         voxtral_model=args.voxtral_model,
+        language=args.language,
+        stt_language=args.stt_language,
     )
     print(f"Data uložena do: {session_dir}")
 

@@ -110,12 +110,14 @@ def test_transcribe_voxtral_posts_to_api(monkeypatch):
         return FakeResponse()
 
     monkeypatch.setattr(analysis.urllib.request, "urlopen", fake_urlopen)
-    text = analysis.transcribe_voxtral(np.zeros(SR, dtype=np.float32), SR)
+    text = analysis.transcribe_voxtral(np.zeros(SR, dtype=np.float32), SR, language="cs")
     assert text == "pes"
     assert captured["url"].endswith("/v1/audio/transcriptions")
     assert captured["auth"] == "Bearer test-key"
     assert b"voxtral-mini-latest" in captured["body"]
     assert b"audio/wav" in captured["body"]
+    assert b'name="language"' in captured["body"]
+    assert b"\r\ncs\r\n" in captured["body"]
 
 
 def test_analyze_session_voxtral_backend(monkeypatch):
