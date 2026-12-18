@@ -1,7 +1,9 @@
 import csv
+import json
 from types import SimpleNamespace
 
 import numpy as np
+import pytest
 
 from msnt import analysis
 from msnt.data import SessionLogger
@@ -79,6 +81,55 @@ def test_analyze_session_with_fake_model(tmp_path):
         stored = list(csv.DictReader(f))
     assert len(stored) == 2
     assert stored[0]["transcript"] == "pes"
+
+
+def test_transcribe_voxtral_requires_api_key(monkeypatch):
+    monkeypatch.delenv("MISTRAL_API_KEY", raising=False)
+    with pytest.raises(RuntimeError, match="MISTRAL_API_KEY"):
+        analysis.transcribe_voxtral(np.zeros(SR, dtype=np.float32), SR)
+
+
+def test_transcribe_voxtral_posts_to_api(monkeypatch):
+    monkeypatch.setenv("MISTRAL_API_KEY", "test-key")
+    captured = {}
+
+    class FakeResponse:
+        def read(self):
+            return json.dumps({"text": " pes "}).encode()
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+    def fake_urlopen(request, timeout=None):
+        captured["url"] = request.full_url
+        captured["auth"] = request.headers.get("Authorization")
+        captured["body"] = request.data
+        return FakeResponse()
+
+    monkeypatch.setattr(analysis.urllib.request, "urlopen", fake_urlopen)
+    text = analysis.transcribe_voxtral(np.zeros(SR, dtype=np.float32), SR)
+    assert text == "pes"
+    assert captured["url"].endswith("/v1/audio/transcriptions")
+    assert captured["auth"] == "Bearer test-key"
+    assert b"voxtral-mini-latest" in captured["body"]
+    assert b"audio/wav" in captured["body"]
+
+
+def test_analyze_session_voxtral_backend(monkeypatch):
+    monkeypatch.setattr(
+        analysis, "transcribe_voxtral", lambda audio, sr, **kwargs: "pes"
+    )
+    audio = make_audio(speech_at=0.6, total=3.0)
+    trials = [
+        {"trial": 1, "image": "a.png", "correct_answer": "pes",
+         "image_onset": 1000.1, "rt_s": 0.7, "timed_out": False},
+    ]
+    rows = analysis.analyze_session(audio, SR, 1000.0, trials, stt_backend="voxtral")
+    assert rows[0]["transcript"] == "pes"
+    assert rows[0]["naming_latency_s"] != ""
 
 
 def test_session_logger_responses(tmp_path):

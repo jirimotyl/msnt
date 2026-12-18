@@ -1,6 +1,12 @@
+import io
+import json
+import os
+import urllib.request
+
 import numpy as np
 
 TARGET_SAMPLE_RATE = 16000
+VOXTRAL_BASE_URL = "https://api.mistral.ai/v1"
 
 
 def resample_to_16k(audio, sample_rate):
@@ -59,7 +65,69 @@ def transcribe(model, audio, sample_rate, language="cs"):
     return " ".join(segment.text.strip() for segment in segments).strip()
 
 
-def analyze_session(audio, sample_rate, recording_start, trials, model=None, language="cs"):
+def _wav_bytes(audio, sample_rate):
+    import soundfile as sf
+
+    buffer = io.BytesIO()
+    sf.write(buffer, audio, sample_rate, format="WAV")
+    return buffer.getvalue()
+
+
+def transcribe_voxtral(
+    audio,
+    sample_rate,
+    api_key=None,
+    model="voxtral-mini-latest",
+    base_url=VOXTRAL_BASE_URL,
+    timeout=120,
+):
+    api_key = api_key or os.environ.get("MISTRAL_API_KEY")
+    if not api_key:
+        raise RuntimeError(
+            "Pro přepis přes Voxtral nastavte proměnnou prostředí MISTRAL_API_KEY."
+        )
+    if len(audio) < sample_rate // 4:
+        return ""
+    boundary = "msnt-voxtral-boundary"
+    parts = [
+        (
+            f"--{boundary}\r\nContent-Disposition: form-data; name=\"model\"\r\n\r\n"
+            f"{model}\r\n"
+        ).encode(),
+        (
+            f"--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; "
+            f"filename=\"segment.wav\"\r\nContent-Type: audio/wav\r\n\r\n"
+        ).encode()
+        + _wav_bytes(audio, sample_rate)
+        + b"\r\n",
+        f"--{boundary}--\r\n".encode(),
+    ]
+    request = urllib.request.Request(
+        f"{base_url}/audio/transcriptions",
+        data=b"".join(parts),
+        method="POST",
+        headers={
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": f"multipart/form-data; boundary={boundary}",
+        },
+    )
+    with urllib.request.urlopen(request, timeout=timeout) as response:
+        payload = json.loads(response.read().decode("utf-8"))
+    if isinstance(payload, dict):
+        return str(payload.get("text", "")).strip()
+    return str(payload).strip()
+
+
+def analyze_session(
+    audio,
+    sample_rate,
+    recording_start,
+    trials,
+    model=None,
+    language="cs",
+    stt_backend="whisper",
+    voxtral_model="voxtral-mini-latest",
+):
     rows = []
     duration = len(audio) / sample_rate
     for index, trial in enumerate(trials):
@@ -71,7 +139,12 @@ def analyze_session(audio, sample_rate, recording_start, trials, model=None, lan
         seg_end = min(max(seg_end, seg_start), duration)
         segment = audio[int(seg_start * sample_rate) : int(seg_end * sample_rate)]
         onset = detect_speech_onset(segment, sample_rate)
-        transcript = transcribe(model, segment, sample_rate, language) if model is not None else ""
+        if stt_backend == "voxtral":
+            transcript = transcribe_voxtral(segment, sample_rate, model=voxtral_model)
+        elif model is not None:
+            transcript = transcribe(model, segment, sample_rate, language)
+        else:
+            transcript = ""
         rows.append(
             {
                 "trial": trial["trial"],

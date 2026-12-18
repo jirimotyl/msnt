@@ -39,6 +39,8 @@ def run_experiment(
     sequential=False,
     test_duration=config.TEST_DURATION_S,
     trial_timeout=config.TRIAL_TIMEOUT_S,
+    stt="whisper",
+    voxtral_model="voxtral-mini-latest",
 ):
     stimuli = load_stimuli(stimuli_csv)
     practice = load_stimuli(practice_csv)
@@ -132,10 +134,20 @@ def run_experiment(
     if do_analysis and recording and audio is not None and trials_log:
         print("Probíhá automatická analýza nahrávek…")
         try:
-            model = analysis.load_model(model_size)
-            rows = analysis.analyze_session(
-                audio, config.SAMPLE_RATE, recording_start, trials_log, model=model
-            )
+            if stt == "voxtral":
+                rows = analysis.analyze_session(
+                    audio,
+                    config.SAMPLE_RATE,
+                    recording_start,
+                    trials_log,
+                    stt_backend="voxtral",
+                    voxtral_model=voxtral_model,
+                )
+            else:
+                model = analysis.load_model(model_size)
+                rows = analysis.analyze_session(
+                    audio, config.SAMPLE_RATE, recording_start, trials_log, model=model
+                )
             path = logger.save_analysis(rows)
             print(f"Analýza uložena: {path}")
         except Exception as exc:

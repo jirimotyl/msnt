@@ -12,7 +12,7 @@ Nahrazuje verzi běžící přes PsychoPy/Pavlovia — běží lokálně, nepot�
 - Souvisle nahrává mikrofon a u každého pokusu eviduje nástup obrázku,
   reakční dobu mezerníku a případný timeout.
 - Po skončení **automaticky analyzuje nahrávky**:
-  - lokální přepis řeči do textu (faster-whisper, čeština, offline),
+  - přepis řeči do textu (lokální faster-whisper offline, nebo Voxtral přes API),
   - detekci nástupu řeči ze zvukové energie → **latence pojmenování**
     (nástup řeči − zobrazení obrázku).
 - Vše ukládá lokálně do CSV/WAV — žádná síť ani cloud.
@@ -40,7 +40,25 @@ Užitečné přepínače:
 --sequential      podněty v pořadí ze stimuli.csv (bez promíchání)
 --windowed        okénko místo fullscreenu
 --model STREDNÍ   velikost whisper modelu (tiny, base, small, medium, large-v3)
+--stt voxtral     přepis přes Voxtral API místo lokálního Whisperu
+--voxtral-model   název modelu Voxtral (výchozí voxtral-mini-latest)
 ```
+
+### Voxtral (cloud přepis)
+
+Voxtral je alternativa k lokálnímu Whisperu — přepis probíhá na Mistral API,
+takže je potřeba internet a API klíč. Klíč se zadává **lokálně jako proměnná
+prostředí** a nikdy se neukládá do repozitáře:
+
+```bash
+export MISTRAL_API_KEY=váš_klíč      # Linux/macOS
+set MISTRAL_API_KEY=váš_klíč         # Windows cmd
+python run_experiment.py --stt voxtral
+```
+
+Detekce nástupu řeči a výpočet latencí běží i při Voxtralu lokálně; na cloud
+se odesílají pouze zvukové segmenty k přepisu. Použití API je zpoplatněné
+podle tarifu Mistral.
 
 První spuštění s analýzou stáhne zvolený whisper model (offline poté běží
 napořád). Pro česká jednotlivá slova doporučuji `small` nebo `medium`.

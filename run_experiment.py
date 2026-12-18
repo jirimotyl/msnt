@@ -67,6 +67,13 @@ def main():
     parser.add_argument("--practice", default=str(config.BASE_DIR / "stimuli_practice.csv"))
     parser.add_argument("--data-dir", default=str(config.BASE_DIR / "data"))
     parser.add_argument("--model", default="small", help="Velikost modelu faster-whisper")
+    parser.add_argument(
+        "--stt",
+        choices=["whisper", "voxtral"],
+        default="whisper",
+        help="Backend přepisu řeči (voxtral vyžaduje MISTRAL_API_KEY a internet)",
+    )
+    parser.add_argument("--voxtral-model", default="voxtral-mini-latest")
     parser.add_argument("--no-analysis", action="store_true", help="Bez automatické analýzy")
     parser.add_argument("--no-record", action="store_true", help="Bez nahrávání mikrofonu")
     parser.add_argument("--sequential", action="store_true", help="Podněty v pořadí z CSV")
@@ -88,6 +95,8 @@ def main():
         sequential=args.sequential,
         test_duration=args.test_duration,
         trial_timeout=args.trial_timeout,
+        stt=args.stt,
+        voxtral_model=args.voxtral_model,
     )
     print(f"Data uložena do: {session_dir}")
 
