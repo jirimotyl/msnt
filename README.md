@@ -46,7 +46,20 @@ Užitečné přepínače:
 --voxtral-model   název modelu Voxtral (výchozí voxtral-mini-latest)
 --language cs|en  jazyk instrukcí a rozhraní (výchozí cs, en = anglicky)
 --stt-language    jazyk odpovědí pro přepis (výchozí = --language)
+--beep            kalibrační pípnutí (1000 Hz, 50 ms) na nástup každého obrázku
 ```
+
+### Kalibrační pípnutí a přesnost latencí
+
+S `--beep` se na nástup každého obrázku přehraje krátké pípnutí, které se
+nahrává ve stejné nahrávce jako odpověď. Latence pojmenování se pak počítá
+čistě ze zvuku: **nástup řeči − nástup pípnutí**. Konstantní zpoždění
+zvukového vstupu se tím vyruší; zbývá pouze kvantizace detekce (řádově
+desítky ms). V `analysis.csv` je navíc sloupec `beep_onset_s`.
+
+Bez pípnutí se latence počítá jako nástup řeči − nástup obrázku z
+`responses.csv`; kvůli nekalibrovanému zpoždění zvukového vstupu může mít
+konstantní posun.
 
 Příklad s anglickými instrukcemi a anglickými odpověďmi:
 

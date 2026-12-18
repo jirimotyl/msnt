@@ -5,6 +5,8 @@ import urllib.request
 
 import numpy as np
 
+from . import config
+
 TARGET_SAMPLE_RATE = 16000
 VOXTRAL_BASE_URL = "https://api.mistral.ai/v1"
 
@@ -42,6 +44,29 @@ def detect_speech_onset(audio, sample_rate, snr_threshold=4.0, skip_s=0.1, min_f
     for i in range(first_frame, len(above) - min_frames + 1):
         if above[i : i + min_frames].all():
             return i * frame_duration
+    return None
+
+
+def detect_tone_onset(audio, sample_rate, frequency, frame_ms=10, snr_threshold=4.0, min_frames=2):
+    if len(audio) == 0:
+        return None
+    t = np.arange(len(audio)) / sample_rate
+    demod = audio * np.exp(-2j * np.pi * frequency * t)
+    win = max(1, int(sample_rate * 0.02))
+    csum = np.concatenate([[0j], np.cumsum(demod)])
+    envelope = np.abs((csum[win:] - csum[:-win]) / win)
+    frame = max(1, int(sample_rate * frame_ms / 1000))
+    count = len(envelope) // frame
+    if count == 0:
+        return None
+    frames = envelope[: count * frame].reshape(count, frame)
+    power = np.sqrt((frames**2).mean(axis=1))
+    noise_floor = np.percentile(power, 20)
+    threshold = max(noise_floor * snr_threshold, 1e-4)
+    above = power > threshold
+    for i in range(0, len(above) - min_frames + 1):
+        if above[i : i + min_frames].all():
+            return (i * frame + win / 2) / sample_rate
     return None
 
 
@@ -137,6 +162,7 @@ def analyze_session(
     language=None,
     stt_backend="whisper",
     voxtral_model="voxtral-mini-latest",
+    beep=False,
 ):
     rows = []
     duration = len(audio) / sample_rate
@@ -148,7 +174,23 @@ def analyze_session(
             seg_end = duration
         seg_end = min(max(seg_end, seg_start), duration)
         segment = audio[int(seg_start * sample_rate) : int(seg_end * sample_rate)]
-        onset = detect_speech_onset(segment, sample_rate)
+        beep_onset = None
+        if beep:
+            beep_onset = detect_tone_onset(segment, sample_rate, config.BEEP_FREQUENCY)
+            search_from = 0.0
+            if beep_onset is not None:
+                search_from = beep_onset + config.BEEP_DURATION_S + 0.05
+            onset = detect_speech_onset(segment[int(search_from * sample_rate) :], sample_rate)
+            if onset is not None:
+                onset += search_from
+            latency = (
+                onset - beep_onset
+                if onset is not None and beep_onset is not None
+                else None
+            )
+        else:
+            onset = detect_speech_onset(segment, sample_rate)
+            latency = onset
         if stt_backend == "voxtral":
             transcript = transcribe_voxtral(
                 segment, sample_rate, model=voxtral_model, language=language
@@ -164,8 +206,9 @@ def analyze_session(
                 "correct_answer": trial["correct_answer"],
                 "rt_s": trial["rt_s"] if trial["rt_s"] is not None else "",
                 "timed_out": trial["timed_out"],
+                "beep_onset_s": f"{beep_onset:.3f}" if beep_onset is not None else "",
                 "speech_onset_s": f"{onset:.3f}" if onset is not None else "",
-                "naming_latency_s": f"{onset:.3f}" if onset is not None else "",
+                "naming_latency_s": f"{latency:.3f}" if latency is not None else "",
                 "transcript": transcript,
             }
         )

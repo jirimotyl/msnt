@@ -86,8 +86,10 @@ class Presentation:
         pygame.display.flip()
         return _monotonic()
 
-    def run_trial(self, image_path, caption=None, timeout=config.TRIAL_TIMEOUT_S):
+    def run_trial(self, image_path, caption=None, timeout=config.TRIAL_TIMEOUT_S, on_onset=None):
         onset = self.show_image(image_path, caption=caption)
+        if on_onset is not None:
+            on_onset()
         while True:
             for event in pygame.event.get():
                 if event.type == pygame.QUIT:

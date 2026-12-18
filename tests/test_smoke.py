@@ -80,8 +80,10 @@ class AutoPresentation:
     def countdown(self, start=3):
         return True
 
-    def run_trial(self, image_path, caption=None, timeout=5.0):
+    def run_trial(self, image_path, caption=None, timeout=5.0, on_onset=None):
         onset = time.monotonic()
+        if on_onset is not None:
+            on_onset()
         time.sleep(0.6)
         return onset, 0.5, False, "space"
 

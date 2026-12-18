@@ -15,6 +15,9 @@ TEXT_COLOR = (255, 255, 255)
 
 WINDOW_SIZE = (1920, 1200)
 
+BEEP_FREQUENCY = 1000.0
+BEEP_DURATION_S = 0.05
+
 TEXTS = {
     "cs": {
         "instructions": (

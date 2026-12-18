@@ -77,6 +77,11 @@ def main():
     parser.add_argument("--voxtral-model", default="voxtral-mini-latest")
     parser.add_argument("--no-analysis", action="store_true", help="Bez automatické analýzy")
     parser.add_argument("--no-record", action="store_true", help="Bez nahrávání mikrofonu")
+    parser.add_argument(
+        "--beep",
+        action="store_true",
+        help="Kalibrační pípnutí na nástup každého obrázku pro přesnou latenci",
+    )
     parser.add_argument("--sequential", action="store_true", help="Podněty v pořadí z CSV")
     parser.add_argument("--windowed", action="store_true", help="Okénkový režim místo fullscreenu")
     parser.add_argument("--test-duration", type=float, default=config.TEST_DURATION_S)
@@ -111,6 +116,7 @@ def main():
         voxtral_model=args.voxtral_model,
         language=args.language,
         stt_language=args.stt_language,
+        beep=args.beep,
     )
     print(f"Data uložena do: {session_dir}")
 

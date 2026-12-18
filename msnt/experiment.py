@@ -43,6 +43,7 @@ def run_experiment(
     voxtral_model="voxtral-mini-latest",
     language="cs",
     stt_language=None,
+    beep=False,
 ):
     texts = config.get_texts(language)
     stt_language = stt_language or language
@@ -88,6 +89,14 @@ def run_experiment(
                 else:
                     aborted = True
         if not aborted and pres.countdown():
+            beep_player = None
+            if beep:
+                try:
+                    from .beep import BeepPlayer
+
+                    beep_player = BeepPlayer(sample_rate=config.SAMPLE_RATE)
+                except Exception as exc:
+                    print(f"Pípnutí není dostupné ({exc}); pokračuji bez něj.")
             if record:
                 try:
                     recorder = MicrophoneRecorder(sample_rate=config.SAMPLE_RATE)
@@ -103,7 +112,9 @@ def run_experiment(
                 if time.monotonic() - test_start >= test_duration:
                     break
                 onset, rt, timed_out, status = pres.run_trial(
-                    item["path"], timeout=trial_timeout
+                    item["path"],
+                    timeout=trial_timeout,
+                    on_onset=beep_player.play if beep_player else None,
                 )
                 row = {
                     "trial": index,
@@ -147,6 +158,7 @@ def run_experiment(
                     stt_backend="voxtral",
                     voxtral_model=voxtral_model,
                     language=stt_language,
+                    beep=beep_player is not None,
                 )
             else:
                 model = analysis.load_model(model_size)
@@ -157,6 +169,7 @@ def run_experiment(
                     trials_log,
                     model=model,
                     language=stt_language,
+                    beep=beep_player is not None,
                 )
             path = logger.save_analysis(rows)
             print(f"Analýza uložena: {path}")

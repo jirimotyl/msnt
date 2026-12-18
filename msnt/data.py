@@ -19,6 +19,7 @@ ANALYSIS_FIELDS = [
     "correct_answer",
     "rt_s",
     "timed_out",
+    "beep_onset_s",
     "speech_onset_s",
     "naming_latency_s",
     "transcript",
